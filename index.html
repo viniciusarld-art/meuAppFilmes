@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Busca de Filmes - TMDB</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #e9eef3;
+        }
+
+        h1 {
+            text-align: center;
+            padding: 20px 0;
+            background: #1976d2;
+            color: white;
+            margin: 0 0 20px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        #searchBox {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        #movieInput {
+            padding: 12px;
+            width: 300px;
+            font-size: 16px;
+            border-radius: 6px;
+            border: 1px solid #aaa;
+        }
+
+        #searchBtn {
+            padding: 12px 20px;
+            margin-left: 10px;
+            background: #1976d2;
+            border: none;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+
+        #searchBtn:hover {
+            background: #115293;
+        }
+
+        /* Lista */
+        .movie-card {
+            display: flex;
+            gap: 15px;
+            background: white;
+            margin: 15px auto;
+            width: 90%;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .movie-card:hover {
+            transform: scale(1.01);
+        }
+
+        .poster {
+            width: 90px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
+        .movie-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 6px;
+            color: #222;
+        }
+
+        .details-box {
+            background: #f5f8fa;
+            padding: 12px;
+            margin-top: 8px;
+            border-left: 4px solid #1976d2;
+            border-radius: 4px;
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .label {
+            font-weight: bold;
+        }
+
+        /* Loading */
+        #loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .spinner {
+            border: 6px solid #ccc;
+            border-top: 6px solid #1976d2;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            animation: spin 0.8s linear infinite;
+            margin: auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Busca de Filmes</h1>
+
+    <div id="searchBox">
+        <input id="movieInput" type="text" placeholder="Digite o nome do filme">
+        <button id="searchBtn" onclick="searchMovie()">Buscar</button>
+    </div>
+
+    <div id="loading">
+        <div class="spinner"></div>
+        <p>Carregando...</p>
+    </div>
+
+    <div id="results"></div>
+
+<script>
+    const API_KEY = "53543516c61d467e46427036dca271fd"; // <<< COLE A API KEY AQUI
+
+    function searchMovie() {
+        const movieName = document.getElementById("movieInput").value.trim();
+
+        if (movieName === "") {
+            alert("Digite o nome de um filme!");
+            return;
+        }
+
+        const url = `https://api.themoviedb.org/3/search/movie?api_key=${API_KEY}&query=${movieName.replace(/ /g, "+")}&include_adult=false&language=pt-BR`;
+
+        document.getElementById("loading").style.display = "block";
+        document.getElementById("results").innerHTML = "";
+
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById("loading").style.display = "none";
+
+                const resultsDiv = document.getElementById("results");
+                resultsDiv.innerHTML = "";
+
+                if (!data.results || data.results.length === 0) {
+                    resultsDiv.innerHTML = "<p style='text-align:center;'>Nenhum filme encontrado.</p>";
+                    return;
+                }
+
+                data.results.forEach(movie => {
+                    const card = document.createElement("div");
+                    card.className = "movie-card";
+
+                    const posterPath = movie.poster_path
+                        ? `https://image.tmdb.org/t/p/w200${movie.poster_path}`
+                        : "https://via.placeholder.com/90x135?text=Sem+Imagem";
+
+                    const poster = document.createElement("img");
+                    poster.src = posterPath;
+                    poster.className = "poster";
+
+                    const textContainer = document.createElement("div");
+                    
+                    const title = document.createElement("div");
+                    title.className = "movie-title";
+                    const year = movie.release_date ? movie.release_date.substring(0, 4) : "N/A";
+                    title.innerText = `${movie.title} (${year})`;
+
+
+                    textContainer.appendChild(title);
+
+                    const details = document.createElement("div");
+                    details.className = "details-box";
+                    details.innerHTML = `
+                        <p><span class="label">Título original:</span> ${movie.original_title}</p>
+                        <p><span class="label">Sinopse:</span> ${movie.overview || "Não disponível"}</p>
+                        <p><span class="label">Ano:</span> ${movie.release_date ? movie.release_date.substring(0, 4) : "N/A"}</p>
+                        <p><span class="label">Nota:</span> ${movie.vote_average}</p>
+                    `;
+
+                    textContainer.appendChild(details);
+
+                    // Ao clicar, abre/fecha
+                    card.addEventListener("click", () => {
+                        const visible = details.style.display === "block";
+                        details.style.display = visible ? "none" : "block";
+                    });
+
+                    card.appendChild(poster);
+                    card.appendChild(textContainer);
+
+                    resultsDiv.appendChild(card);
+                });
+            })
+            .catch(() => {
+                document.getElementById("loading").style.display = "none";
+                document.getElementById("results").innerHTML =
+                    "<p style='text-align:center;'>Erro ao buscar filmes. Verifique sua API Key.</p>";
+            });
+    }
+</script>
+
+</body>
+</html>
